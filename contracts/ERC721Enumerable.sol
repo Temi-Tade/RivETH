@@ -6,7 +6,7 @@ import {ERC721} from "./ERC721.sol";
 contract ERC721Enumerable is ERC721 {
     error ERC721Enumerable__OutOfBoundsIndex(address, uint256);
 
-    constructor() ERC721("", "") {
+    constructor() ERC721("", "", "") {
         
     }
 

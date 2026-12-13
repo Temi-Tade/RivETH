@@ -9,6 +9,7 @@ contract ERC4626 is ERC20("Matrix USDT", "mUSDT") {
     error ERC4626__AssetTransferError();
     error ERC4626__NotEnoughShares();
     error ERC4626__NotEnoughAllowance();
+    error ERC4626__UnsupportedTokenOperation();
 
     /// @param caller tx initiator
     /// @param owner address that received shares
@@ -49,13 +50,21 @@ contract ERC4626 is ERC20("Matrix USDT", "mUSDT") {
         emit Transfer(address(0), receiver, shares);
     }
 
-    function _burn(address owner, uint256 shares) internal {
+    function _burn(address owner, uint256 shares) internal override {
         if (balanceOf[owner] < shares) {
             revert ERC4626__NotEnoughShares();
         }
 
         totalSupply -= shares;
         balanceOf[owner] -= shares;
+    }
+
+    function mintTokens(address, uint256) external pure override {
+        revert ERC4626__UnsupportedTokenOperation();
+    }
+
+    function burnTokens(address, uint256) public pure override returns(bool) {
+        revert ERC4626__UnsupportedTokenOperation();
     }
 
     function _spendAllowance(address owner, address spender, uint256 shares) internal view returns(bool) {

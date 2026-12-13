@@ -4,6 +4,8 @@ pragma solidity 0.8.36;
 
 contract ERC20 {
     error ERC20__NotOwner();
+    error ERC20__NotMinter();
+    error ERC20__NotTokenOwner();
     error ERC20__NotEnoughTokens();
     error ERC20__NotEnoughAllowance();
     error ERC20__InvalidSpender();
@@ -28,7 +30,22 @@ contract ERC20 {
         symbol = _symbol;
 
         owner = msg.sender;
+        isMinter[msg.sender] = true;
         decimals = 18;
+    }
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) {
+            revert ERC20__NotOwner();
+        }
+        _;
+    }
+
+    modifier onlyMinter() {
+        if (!isMinter[msg.sender]) {
+            revert ERC20__NotMinter();
+        }
+        _;
     }
 
     function _transfer(address from, address to, uint256 amount) internal {
@@ -61,11 +78,11 @@ contract ERC20 {
     }
 
     // ---- external functions ---- //
-    function mintTokens(address to, uint256 amount) external /*onlyOwner*/ {
+    function mintTokens(address to, uint256 amount) external virtual onlyMinter {
         _mint(to, amount);
     }
 
-    function whiteListMinter(address minter) external /*onlyOwner*/ {
+    function whiteListMinter(address minter) external onlyOwner {
         isMinter[minter] = true;
     }
 
@@ -110,15 +127,11 @@ contract ERC20 {
         return true;
     }
 
-    function burnTokens(address _owner, uint256 amount) public /*onlyOwner*/ returns(bool) {
+    function burnTokens(address _owner, uint256 amount) public virtual returns(bool) {
+        if (msg.sender != _owner) {
+            revert ERC20__NotTokenOwner();
+        }
         _burn(_owner, amount);
         return true;
     }
-
-    // modifier onlyOwner() {
-    //     if (msg.sender != owner || !isMinter[msg.sender]) {
-    //         revert ERC20__NotOwner();
-    //     }
-    //     _;
-    // }
 }
