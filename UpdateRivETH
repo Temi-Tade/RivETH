@@ -111,12 +111,16 @@ if [ -f "package.json" ]; then
 fi
 
 echo "==> Applying updated files (preserving contracts/, workflows/, artifacts/, node_modules/)..."
-for item in index.html hardhat.config.js package.json README.md LICENSE Makefile setup.sh init compile UpdateRivETH explorer src interfaces test; do
+for item in index.html hardhat.config.js package.json package-lock.json server.js .gitignore README.md LICENSE Makefile setup.sh init compile UpdateRivETH explorer src interfaces test; do
     if [ -e "${EXTRACT_DIR}/${item}" ]; then
         rm -rf "./${item}"
         cp -R "${EXTRACT_DIR}/${item}" "./${item}"
     fi
 done
+
+if [ ! -d "./workflows" ] && [ -d "${EXTRACT_DIR}/workflows" ]; then
+    cp -R "${EXTRACT_DIR}/workflows" "./workflows"
+fi
 
 for script_file in setup.sh init compile UpdateRivETH; do
     if [ -f "$script_file" ]; then
@@ -133,9 +137,20 @@ if [ -f "package.json" ]; then
     NEW_PKG_SHA="$(compute_sha256 package.json || true)"
 fi
 
-if [ "$OLD_PKG_SHA" != "$NEW_PKG_SHA" ] && command -v npm >/dev/null 2>&1; then
-    echo "==> package.json changed, updating dependencies..."
+NEEDS_NPM_INSTALL=false
+if [ "$OLD_PKG_SHA" != "$NEW_PKG_SHA" ] || [ -d "node_modules/@nomicfoundation/hardhat-toolbox" ]; then
+    NEEDS_NPM_INSTALL=true
+fi
+
+if [ "$NEEDS_NPM_INSTALL" = true ] && command -v npm >/dev/null 2>&1; then
+    echo "==> Dependencies changed, performing clean npm update..."
+    rm -rf node_modules cache bun.lock
+    if [ ! -f "${EXTRACT_DIR}/package-lock.json" ]; then
+        rm -f package-lock.json
+    fi
     npm install
+    export HARDHAT_DISABLE_TELEMETRY_PROMPT=true
+    npx hardhat build || true
 fi
 
 echo "Update complete."

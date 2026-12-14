@@ -187,6 +187,18 @@ if command -v solc >/dev/null 2>&1; then
     solc --version || true
 fi
 
+rm -f bun.lock
+
+if [ -d "node_modules/@nomicfoundation/hardhat-toolbox" ]; then
+    echo "==> Removing legacy Hardhat v2 node_modules to avoid dependency conflicts..."
+    rm -rf node_modules cache
+fi
+
+if [ -f "package-lock.json" ] && grep -q '"node_modules/@nomicfoundation/hardhat-toolbox"' package-lock.json 2>/dev/null; then
+    echo "==> Removing stale Hardhat v2 package-lock.json..."
+    rm -f package-lock.json
+fi
+
 echo "==> Installing Node.js dependencies..."
 npm install
 
