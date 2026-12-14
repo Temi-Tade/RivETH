@@ -130,7 +130,7 @@ async function fetchContractArtifacts(name) {
         return { abi: abiText, bytecode: binText.trim() };
     }
 
-    // 2. Fallback for static file servers when artifacts were built with `npx hardhat compile`
+    // 2. Fallback for static file servers when artifacts were built with `npx hardhat build`
     const hardhatRes = await fetch(`${RIVETH_URL}artifacts/contracts/${name}.sol/${name}.json`);
     if (hardhatRes.ok) {
         const artifact = await hardhatRes.json();
@@ -382,7 +382,7 @@ async function loadContractByName(name, showModalOnError = true) {
     } catch (error) {
         if (showModalOnError) {
             CREATE_MODAL(
-                `Error locating compiled contract <code>${name}</code>.<br><br>Run <code>./compile ${name}</code> or <code>npx hardhat compile</code> to build contract artifacts.`,
+                `Error locating compiled contract <code>${name}</code>.<br><br>Run <code>./compile ${name}</code> or <code>npx hardhat build</code> to build contract artifacts.`,
                 "error"
             );
         }

@@ -191,7 +191,7 @@ echo "==> Installing Node.js dependencies..."
 npm install
 
 echo "==> Compiling Solidity contracts..."
-npx hardhat compile
+npx hardhat build
 
 echo ""
 if [ "$STARTED_IN_REPO" = true ]; then

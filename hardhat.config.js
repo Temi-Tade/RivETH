@@ -1,11 +1,12 @@
-require("@nomicfoundation/hardhat-toolbox");
+import { defineConfig } from "hardhat/config";
+import hardhatToolboxMochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 
-/** @type import('hardhat/config').HardhatUserConfig */
-module.exports = {
+export default defineConfig({
+	plugins: [hardhatToolboxMochaEthers],
 	solidity: {
 		version: "0.8.36",
 		settings: {
-			evmVersion: "paris"
-		}
-	}
-};
+			evmVersion: "paris",
+		},
+	},
+});

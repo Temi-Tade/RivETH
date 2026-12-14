@@ -107,7 +107,7 @@ make ERC20
 Or compile the entire project with Hardhat:
 
 ```bash
-npx hardhat compile
+npx hardhat build
 ```
 
 After updating and recompiling a contract, click **Load** in the RivETH sidebar to pull the latest ABI and bytecode before redeploying.

@@ -1,8 +1,14 @@
-const express = require("express");
-const path = require("path");
-const fs = require("fs");
-const net = require("net");
-const { spawn } = require("child_process");
+import express from "express";
+import path from "path";
+import fs from "fs";
+import net from "net";
+import { spawn } from "child_process";
+import { createRequire } from "module";
+import { fileURLToPath } from "url";
+
+const require = createRequire(import.meta.url);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
@@ -15,6 +21,13 @@ let hardhatProcess = null;
 let hardhatPort = 8545;
 let hardhatReadyPromise = null;
 let compilePromise = null;
+
+function getHardhatCliPath() {
+  const pkgPath = require.resolve("hardhat/package.json");
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+  const binRel = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.hardhat || "dist/src/cli.js";
+  return path.join(path.dirname(pkgPath), binRel);
+}
 
 function isPortAvailable(port) {
   return new Promise((resolve) => {
@@ -59,7 +72,7 @@ function startHardhatNode() {
 
   hardhatReadyPromise = (async () => {
     hardhatPort = await findAvailablePort(Number(process.env.HARDHAT_PORT) || 8545);
-    const hardhatCli = require.resolve("hardhat/internal/cli/cli");
+    const hardhatCli = getHardhatCliPath();
 
     hardhatProcess = spawn(
       process.execPath,
@@ -100,15 +113,15 @@ async function ensureCompiled() {
 
   if (!compilePromise) {
     compilePromise = new Promise((resolve, reject) => {
-      const hardhatCli = require.resolve("hardhat/internal/cli/cli");
-      const proc = spawn(process.execPath, [hardhatCli, "compile"], {
+      const hardhatCli = getHardhatCliPath();
+      const proc = spawn(process.execPath, [hardhatCli, "build"], {
         cwd: ROOT_DIR,
         stdio: "inherit",
       });
       proc.on("exit", (code) => {
         compilePromise = null;
         if (code === 0) resolve();
-        else reject(new Error(`Hardhat compile exited with code ${code}`));
+        else reject(new Error(`Hardhat build exited with code ${code}`));
       });
       proc.on("error", (err) => {
         compilePromise = null;

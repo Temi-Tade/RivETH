@@ -37,7 +37,7 @@ fi
 
 if [ ! -d "artifacts/contracts" ]; then
     echo "==> Compiling Solidity contracts..."
-    npx hardhat compile
+    npx hardhat build
 fi
 
 echo "==> Starting Hardhat JSON-RPC node on http://${HOST}:${RPC_PORT} ..."
