@@ -9,6 +9,7 @@ import {ERC20} from "./ERC20.sol";
 /// @notice This contract mints WETH for every ETH deposited as collateral on a 1:1 basis
 
 contract WrappedETH is ERC20 {
+    error WrappedETH__UnsupportedTokenOperation();
     error WrappedETH__NotEnoughWETHToBurn();
     error WrappedETH__WithdrawFailed();
     error WrappedETH__ZeroError();
@@ -17,6 +18,14 @@ contract WrappedETH is ERC20 {
     event WithdrawETH(address indexed owner, uint256 amount);
 
     constructor() ERC20("Wrapped ETH", "WETH") {}
+
+    function mintTokens(address, uint256) external pure override {
+        revert WrappedETH__UnsupportedTokenOperation();
+    }
+
+    function burnTokens(address, uint256) public pure override returns(bool) {
+        revert WrappedETH__UnsupportedTokenOperation();
+    }
 
     function _burn(uint256 _amount) internal {
         if (_amount == 0) {

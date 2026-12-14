@@ -91,6 +91,8 @@ The official documentation is linked below for further reading.
 * **Artifacts Folder:** Do not manually edit or write files to `artifacts/`. The solidity compiler will automatically populate this directory.
 * **Redeploying Changes:** After updating your Solidity source code and recompiling, simply click the **Load** button in the web UI to fetch the latest ABI and bytecode before redeploying.
 
+The sample `ERC20` contract allows only the token owner to authorize minters. If a contract such as `AppStore` or `TokenShop` needs to mint tokens, call `whiteListMinter` from the token owner's account after deploying that contract. Token holders can burn their own tokens; another account cannot burn tokens on their behalf.
+
 ---
 
 ## Updating RivETH

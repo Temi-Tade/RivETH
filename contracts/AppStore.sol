@@ -66,7 +66,6 @@ contract AppStore {
     constructor(ERC20 _tokenAddress) {
         s_owner = msg.sender;
         s_tokenAddress = _tokenAddress;
-        ERC20(_tokenAddress).whiteListMinter(address(this)); // white list app store contract as minter of ERC20 token, this is for development, use chainlink in prod
     }
 
     modifier appGuard(bytes32 _appKey) {
