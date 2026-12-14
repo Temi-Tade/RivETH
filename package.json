@@ -1,10 +1,17 @@
 {
   "name": "hardhat-project",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "npx hardhat compile",
+    "test": "npx hardhat test"
+  },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.0",
     "hardhat": "^2.28.6"
   },
   "dependencies": {
+    "express": "^5.3.0",
     "solc": "^0.8.36"
   }
 }

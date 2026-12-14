@@ -4,7 +4,7 @@
         "contracts/*",
         "artifacts/**",
         "interfaces/*",
-        "tests/*"
+        "workflows/*"
     ],
     "editor.defaultFormatter": "NomicFoundation.hardhat-solidity",
     "wake.compiler.solc.target_version": "0.8.30",

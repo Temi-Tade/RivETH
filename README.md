@@ -1,121 +1,190 @@
 # RivETH
 
-> A local, web-based, open-source Ethereum smart contract development toolkit featuring the **RivETHScan** block explorer, automated test scripting, and multi-tab orchestration.
-
----
+A local, browser-based Ethereum smart contract development toolkit featuring an ABI workbench, scripted `.riveth` workflows, native Hardhat testing, and the **RivETHScan** local block explorer. Designed to install once and run completely offline.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Latest%20Release-v1.7.4-6366f1?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release" />
+  <img src="https://img.shields.io/badge/Latest%20Release-v1.7.4-18181b?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release" />
   <a href="https://www.alchemy.com/dapps/riveth">
-    <img src="https://img.shields.io/badge/Alchemy-Listed-0052FF?style=for-the-badge&logo=alchemy&logoColor=white" alt="Listed in Alchemy" />
+    <img src="https://img.shields.io/badge/Alchemy-Listed-1d4ed8?style=for-the-badge&logo=alchemy&logoColor=white" alt="Listed in Alchemy" />
   </a>
 </p>
 
 ---
 
-## Key Features
+## Features
 
-* **RivETHScan Block Explorer:** Inspect transactions, blocks, and deployed contracts locally with a built-in block explorer interface.
-* **Custom Automated Scripting:** Write and execute automated contract workflows using `.riveth` files.
-* **Injected Wallet & Provider Support:** Seamlessly connect and interact with MetaMask, Frame, or local Hardhat provider instances.
-* **Multi-Tab Orchestration:** Monitor logs, run scripts, and inspect state changes across multiple browser tabs simultaneously.
-* **Zero-Friction Local Pipeline:** Rapidly compile, deploy, and redeploy contracts directly from your terminal workspace.
-* **Alchemy Verified:** Official listing featured on the [Alchemy dApp Store](https://www.alchemy.com/dapps/riveth).
+- **Contract Workbench:** Load compiled contracts, inspect constructors, send ETH in wei, deploy to a local Hardhat node, and call `view`, `pure`, `nonpayable`, `payable`, `receive`, and `fallback` functions with live return values and transaction details.
+- **RivETHScan Block Explorer:** Inspect mined blocks, transactions, gas usage, revert statuses, and decode calldata against compiled ABIs in `/explorer/explorer.html`.
+- **Automated Workflows (`workflows/*.riveth`):** Replay multi-account deployment and interaction sequences directly in the browser, or load local `.riveth` files from disk.
+- **Native Hardhat Tests (`test/`):** Write and run standard Mocha/Chai/Ethers unit tests against your Solidity contracts.
+- **Injected Wallet Support:** Switch seamlessly between local Hardhat accounts and an injected Web3 wallet such as MetaMask or Frame.
+- **ETH Unit Converter & Shortcuts:** Built-in Wei / Gwei / Ether converter and keyboard shortcuts for rapid iteration.
 
 ---
 
 ## Prerequisites
 
-Ensure you have the following installed before getting started:
-
-1. **[Node.js](https://nodejs.org/)** (Latest LTS or Current)
-2. **VS Code Extensions** *(Verify publisher names before installing)*:
-* **Solidity** (by *Nomic Foundation*)
-* **Live Server** (by *Ritwick Dey*)
-
-
-> **Note:** `solc` (Solidity compiler) and `hardhat` (local Blockchain node provider) will be installed automatically alongside project dependencies.
+- **[Node.js](https://nodejs.org/)** (LTS recommended) and `npm`
+- **curl** or **wget** (used by `setup.sh` to fetch the standalone `solc` binary)
+- *Optional:* VS Code with **Solidity** (*Nomic Foundation*) if editing contracts in VS Code
 
 ---
 
 ## Quick Start
 
-### 1. Download & Initialize
+### 1. Download and Setup
 
-Open your terminal (or Git Bash on Windows) and run:
+Open a terminal (Linux, macOS, or Git Bash / MSYS2 on Windows) and run:
 
 ```bash
-# Create and enter your workspace directory
-mkdir solidity-smart-contract-practice && cd solidity-smart-contract-practice
-
-# Download and extract the latest RivETH codebase
-curl -L -O https://github.com/Temi-Tade/RivETH/archive/refs/heads/main.zip --output RivETH.zip && unzip RivETH.zip -d temp && mv temp/RivETH-main/* . && rm -rf temp RivETH.zip
-
-# Navigate into the project folder and run the setup script
+git clone https://github.com/Temi-Tade/RivETH.git
 cd RivETH
-chmod +x setup
-./setup
-
-```
-This will install dependencies, and spin up the local Blockchain node.
-
-You can also run the installer and setup in one go:
-```bash
-curl -L https://temi-tade.github.io/RivETHDocs/install.sh | bash
+chmod +x setup.sh init compile UpdateRivETH
+./setup.sh
 ```
 
-### 2. Compile Contracts
+`setup.sh` detects your OS, installs standalone `solc` v0.9.0 from `argotorg/solidity` (`solc-static-linux`, `solc-macos`, or `solc-windows.exe`, falling back to Hardhat's managed compiler if unavailable), installs Node.js dependencies via `npm install`, and compiles the contracts.
 
-In a **separate terminal window** within your project directory, compile your Solidity contract using either command (do not include the `.sol` extension):
+### 2. Start RivETH
+
+Run the local Hardhat JSON-RPC node and static web server together with:
 
 ```bash
-./compile [FILE_NAME]
-# OR
-make [FILE_NAME]
-
+./init
 ```
 
-*Example:* `./compile MyContract` or `make MyContract`
+By default, `./init` serves the workbench on `http://127.0.0.1:5500/` and the Hardhat RPC node on `http://127.0.0.1:8545/`. You can also pass custom ports:
 
-### 3. Launch Web App & Block Explorer
+```bash
+./init 5500 8545
+```
 
-Start the **VS Code Live Server** extension to open the RivETH dashboard interface directly in your browser.
+Alternatively, start the integrated Express server (which serves the UI and proxies `/rpc` to Hardhat on port `3000`):
 
-The official documentation is linked below for further reading.
+```bash
+npm start
+```
+
+Open **RivETHScan** anytime via the **Explorer** button in the top bar or at `/explorer/explorer.html`.
+
 ---
 
-## Usage Guidelines & Best Practices
+## Project Structure
 
-* **Contract Naming:** It is recommended that your filename matches your contract name (e.g., `MyContract.sol` containing `contract MyContract { ... }`).
-* **Sample Contracts:** Sample Solidity files are available in the `contracts/` directory for reference. *(These are for testing/learning only - do not use in production).*
-* **Artifacts Folder:** Do not manually edit or write files to `artifacts/`. The solidity compiler will automatically populate this directory.
-* **Redeploying Changes:** After updating your Solidity source code and recompiling, simply click the **Load** button in the web UI to fetch the latest ABI and bytecode before redeploying.
+```text
+RivETH/
+├── contracts/       # Sample & user Solidity smart contracts (.sol)
+├── interfaces/      # Solidity receiver/spender interfaces
+├── workflows/       # Browser-executable .riveth automation scripts
+├── test/            # Native Hardhat JavaScript test suites
+├── explorer/        # RivETHScan local block explorer UI
+├── src/             # Frontend JS modules and stylesheets (app.js, ui.js, explorer.js)
+├── artifacts/       # Generated ABI, bytecode, and Hardhat build artifacts
+├── setup.sh         # Cross-OS dependency, solc binary, and compile setup
+├── init             # Launches local Hardhat node + static file server
+├── compile          # Compiles a single contract with solc (or Hardhat fallback)
+├── UpdateRivETH     # Updates toolkit files while preserving contracts/ and workflows/
+└── hardhat.config.js
+```
 
-The sample `ERC20` contract allows only the token owner to authorize minters. If a contract such as `AppStore` or `TokenShop` needs to mint tokens, call `whiteListMinter` from the token owner's account after deploying that contract. Token holders can burn their own tokens; another account cannot burn tokens on their behalf.
+---
+
+## Compiling Contracts
+
+Compile a specific contract into `./artifacts/` using `./compile` or `make` (omit the `.sol` extension):
+
+```bash
+./compile ERC20
+# or
+make ERC20
+```
+
+Or compile the entire project with Hardhat:
+
+```bash
+npx hardhat compile
+```
+
+After updating and recompiling a contract, click **Load** in the RivETH sidebar to pull the latest ABI and bytecode before redeploying.
+
+> **Notes:**
+> - Keep filenames aligned with contract names (for example, `contracts/MyToken.sol` containing `contract MyToken`).
+> - Do not manually edit files inside `artifacts/`.
+> - Sample contracts in `contracts/` are for local learning and testing only. In `ERC20.sol`, only the token owner can authorize minters via `whiteListMinter` (required for `AppStore` or `TokenShop` minting), and token holders can only burn their own tokens.
+
+---
+
+## Automated Workflows (`workflows/*.riveth`)
+
+Place `.riveth` scripts inside `workflows/` (or load any local `.riveth` file through the **Run a Workflow** dialog). Use `function: _` to deploy the contract, and specify `params:`, `caller:`, and `value:` (in wei) per step:
+
+```text
+RivETH =>
+workflow
+<=
+
+Run deploy =>
+function: _
+params: "My Token", "MTK"
+<=
+
+Run Mint =>
+function: mintTokens
+params: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266, 200
+caller:
+value:
+<=
+```
+
+Bundled examples in `workflows/`: `ERC20.riveth`, `AppStore.riveth`, `Raffle.riveth`, and `WrappedETH.riveth`.
+
+---
+
+## Running Hardhat Tests (`test/`)
+
+Run native JavaScript/Hardhat tests stored in `test/`:
+
+```bash
+npm test
+# or
+npx hardhat test
+```
+
+---
+
+## Keyboard Shortcuts
+
+When no input field is focused:
+
+| Key | Action |
+| --- | --- |
+| `L` | Load contract |
+| `D` | Deploy loaded contract |
+| `W` | Open workflow runner |
+| `A` | Open account selector |
+| `C` | Open ETH unit converter |
+| `I` | Toggle injected wallet provider |
+| `T` | Toggle light / dark theme |
+| `M` | Open toolkit shortcuts menu |
 
 ---
 
 ## Updating RivETH
 
-RivETH receives frequent updates, bug fixes, and performance patches. To update your local setup to the latest release, run either command in your project root:
+To pull the latest toolkit release while preserving your `contracts/`, `workflows/`, `artifacts/`, and `node_modules/` directories:
 
 ```bash
-make update
-# OR
 ./UpdateRivETH
-
+# or
+make update
 ```
 
 ---
 
 ## Contributing
 
-Contributions are welcome! To contribute:
+1. Fork the repository and create a feature branch.
+2. Open an issue or describe your changes clearly.
+3. Submit a pull request for review.
 
-1. **Fork** the repository.
-2. **Clone** your fork locally.
-3. **Open an Issue** detailing the feature, fix, or enhancement you plan to work on.
-4. **Create a branch** and commit your changes.
-5. **Open a Pull Request** referencing your issue for review.
-
-[Official RivETH Documentation](https://temi-tade.github.io/RivETHDocs)
+Additional documentation: [Official RivETH Docs](https://temi-tade.github.io/RivETHDocs)

@@ -1,60 +1,35 @@
-html, nav {
-    background-color: #232323;
-    color: #fff;
+:root {
+    --bg-canvas: #0c0c0e;
+    --bg-surface: #131316;
+    --bg-subtle: #1b1b1f;
+    --bg-hover: #242429;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --ink-btn: #f4f4f5;
+    --ink-btn-hover: #ffffff;
+    --ink-btn-contrast: #111113;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-contrast: #ffffff;
+    --success: #22c55e;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.6);
 }
 
-a {
-    color: #0075d4;
-}
-
-input {
-    border-color: #fff;
-    color: #fff;
-}
-
-input:focus{
-    outline-offset: .25rem;
-    box-shadow: 0 0 0 2px #eee7;
-}
-
-#load-area{
-    background: #5555;
-}
-
-::placeholder{
-    color: #cccc;
-}
-
-#copy-btn:before{
-    background-color: #aaa;
-    box-shadow: 0 0 2px 1px #aaaa;
-}
-
-#modal {
-    background-color: #232323;
-}
-
-#modal p {
-    color: #fffe;
-}
-
-label{
-    background-color: #333;
-}
-
-::-webkit-scrollbar-thumb{
-    background-color: #ccc7;
+html, body {
+    color-scheme: dark;
 }
 
 select, option {
-    background-color: #555;
-    color: #fff;
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
 }
 
-#close-btn{
-    color: #fff;
-}
-
-.converter-field label {
-    color: #fffe;
+::placeholder {
+    color: var(--text-muted);
 }

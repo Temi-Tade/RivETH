@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+WEB_PORT="${1:-${WEB_PORT:-5500}}"
+RPC_PORT="${2:-${RPC_PORT:-8545}}"
+HOST="127.0.0.1"
+export HARDHAT_DISABLE_TELEMETRY_PROMPT=true
+
+HARDHAT_PID=""
+STATIC_PID=""
+
+cleanup() {
+    echo ""
+    echo "==> Shutting down RivETH..."
+    if [ -n "$STATIC_PID" ] && kill -0 "$STATIC_PID" 2>/dev/null; then
+        kill "$STATIC_PID" 2>/dev/null || true
+    fi
+    if [ -n "$HARDHAT_PID" ] && kill -0 "$HARDHAT_PID" 2>/dev/null; then
+        kill "$HARDHAT_PID" 2>/dev/null || true
+    fi
+}
+
+trap cleanup EXIT INT TERM
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+    echo "Error: Node.js and npm are required."
+    exit 1
+fi
+
+if [ ! -d "node_modules" ]; then
+    echo "==> node_modules missing, running npm install..."
+    npm install
+fi
+
+if [ ! -d "artifacts/contracts" ]; then
+    echo "==> Compiling Solidity contracts..."
+    npx hardhat compile
+fi
+
+echo "==> Starting Hardhat JSON-RPC node on http://${HOST}:${RPC_PORT} ..."
+npx hardhat node --hostname "$HOST" --port "$RPC_PORT" &
+HARDHAT_PID=$!
+
+# Wait for Hardhat RPC to become ready
+echo "==> Waiting for Hardhat node to accept connections..."
+node -e "
+const rpcUrl = 'http://${HOST}:${RPC_PORT}';
+const deadline = Date.now() + 20000;
+(async () => {
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(rpcUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
+      });
+      if (res.ok) process.exit(0);
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  console.error('Timed out waiting for Hardhat node.');
+  process.exit(1);
+})();
+"
+
+echo "==> Starting static file server on http://${HOST}:${WEB_PORT} ..."
+node -e "
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const root = process.cwd();
+const port = Number('${WEB_PORT}');
+const host = '${HOST}';
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.abi': 'application/json; charset=utf-8',
+  '.bin': 'text/plain; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.riveth': 'text/plain; charset=utf-8',
+  '.sol': 'text/plain; charset=utf-8',
+};
+
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\\\])+/, '');
+  let filePath = path.join(root, safePath === '/' || safePath === '\\\\' ? 'index.html' : safePath);
+
+  if (!filePath.startsWith(root)) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  }
+
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    res.writeHead(404);
+    return res.end('Not Found');
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, { 'Content-Type': mime[ext] || 'application/octet-stream' });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.listen(port, host, () => {
+  console.log('');
+  console.log('RivETH is running!');
+  console.log('  Workbench: http://' + host + ':' + port + '/');
+  console.log('  Explorer:  http://' + host + ':' + port + '/explorer/explorer.html');
+  console.log('  RPC Node:  http://' + host + ':' + '${RPC_PORT}' + '/');
+  console.log('Press Ctrl+C to stop.');
+});
+" &
+STATIC_PID=$!
+
+wait "$STATIC_PID" "$HARDHAT_PID"

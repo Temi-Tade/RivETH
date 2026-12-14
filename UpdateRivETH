@@ -1,22 +1,141 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-REMOTE_URL=https://raw.githubusercontent.com/Temi-Tade/RivETH/main/README.md
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
-LOCAL_SHA=$(sha256sum README.md | awk '{print $1}')
-REMOTE_SHA=$(curl -sSL "$REMOTE_URL" | sha256sum | awk '{print $1}')
+REPO="Temi-Tade/RivETH"
+BRANCH="main"
+ARCHIVE_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz"
+ZIP_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.zip"
+README_RAW_URL="https://raw.githubusercontent.com/${REPO}/${BRANCH}/README.md"
+COMMIT_API_URL="https://api.github.com/repos/${REPO}/commits/${BRANCH}"
+VERSION_FILE=".riveth-version"
 
-if [ "$LOCAL_SHA" == "$REMOTE_SHA" ]; then
-    echo "You seem to be on the latest version of RivETH."
-    exit 0
-else
-    echo "downloading latest release..."
-    curl -L -0 https://github.com/Temi-Tade/RivETH/archive/refs/heads/main.zip --output RivETH.zip
-    
-    echo "extracting files..."
-    unzip RivETH.zip -d temp && rsync -a --remove-source-files ./temp/*/ .
+TMP_DIR=""
+cleanup() {
+    if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
+        rm -rf "$TMP_DIR"
+    fi
+}
+trap cleanup EXIT INT TERM
 
-    echo "cleaning up junk files..."
-    rm -rf temp RivETH.zip
-
-    echo "Update complete."
+if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    echo "Error: curl or wget is required to check for and download updates."
+    exit 1
 fi
+
+fetch_text() {
+    local url="$1"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$url"
+    else
+        wget -qO- "$url"
+    fi
+}
+
+download_file() {
+    local url="$1"
+    local dest="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$url" -o "$dest"
+    else
+        wget -qO "$dest" "$url"
+    fi
+}
+
+compute_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$@" | awk '{print $1}'
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$@" | awk '{print $1}'
+    elif command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$@" | awk '{print $NF}'
+    else
+        return 1
+    fi
+}
+
+echo "==> Checking for RivETH updates..."
+
+REMOTE_COMMIT=""
+if REMOTE_JSON="$(fetch_text "$COMMIT_API_URL" 2>/dev/null)"; then
+    REMOTE_COMMIT="$(printf '%s' "$REMOTE_JSON" | node -e "
+        let data = '';
+        process.stdin.on('data', c => data += c);
+        process.stdin.on('end', () => {
+            try { console.log(JSON.parse(data).sha || ''); } catch {}
+        });
+    " 2>/dev/null || true)"
+fi
+
+UP_TO_DATE=false
+if [ -n "$REMOTE_COMMIT" ] && [ -f "$VERSION_FILE" ]; then
+    LOCAL_COMMIT="$(tr -d '[:space:]' < "$VERSION_FILE")"
+    if [ "$LOCAL_COMMIT" = "$REMOTE_COMMIT" ]; then
+        UP_TO_DATE=true
+    fi
+elif [ -f "README.md" ] && compute_sha256 README.md >/dev/null 2>&1; then
+    LOCAL_SHA="$(compute_sha256 README.md)"
+    REMOTE_SHA="$(fetch_text "$README_RAW_URL" | compute_sha256 || true)"
+    if [ -n "$REMOTE_SHA" ] && [ "$LOCAL_SHA" = "$REMOTE_SHA" ]; then
+        UP_TO_DATE=true
+    fi
+fi
+
+if [ "$UP_TO_DATE" = true ]; then
+    echo "You are already on the latest version of RivETH."
+    exit 0
+fi
+
+TMP_DIR="$(mktemp -d)"
+EXTRACT_DIR="${TMP_DIR}/extracted"
+mkdir -p "$EXTRACT_DIR"
+
+echo "==> Downloading latest RivETH release..."
+if command -v tar >/dev/null 2>&1 && download_file "$ARCHIVE_URL" "${TMP_DIR}/riveth.tar.gz"; then
+    echo "==> Extracting archive..."
+    tar -xzf "${TMP_DIR}/riveth.tar.gz" -C "$EXTRACT_DIR" --strip-components=1
+elif command -v unzip >/dev/null 2>&1 && download_file "$ZIP_URL" "${TMP_DIR}/riveth.zip"; then
+    echo "==> Extracting zip archive..."
+    unzip -q "${TMP_DIR}/riveth.zip" -d "${TMP_DIR}/unzipped"
+    mv "${TMP_DIR}"/unzipped/*/* "${TMP_DIR}"/unzipped/*/.* "$EXTRACT_DIR" 2>/dev/null || true
+else
+    echo "Error: Could not download/extract release (need tar or unzip)."
+    exit 1
+fi
+
+OLD_PKG_SHA=""
+if [ -f "package.json" ]; then
+    OLD_PKG_SHA="$(compute_sha256 package.json || true)"
+fi
+
+echo "==> Applying updated files (preserving contracts/, workflows/, artifacts/, node_modules/)..."
+for item in index.html hardhat.config.js package.json README.md LICENSE Makefile setup.sh init compile UpdateRivETH explorer src interfaces test; do
+    if [ -e "${EXTRACT_DIR}/${item}" ]; then
+        rm -rf "./${item}"
+        cp -R "${EXTRACT_DIR}/${item}" "./${item}"
+    fi
+done
+
+for script_file in setup.sh init compile UpdateRivETH; do
+    if [ -f "$script_file" ]; then
+        chmod +x "$script_file"
+    fi
+done
+
+if [ -n "$REMOTE_COMMIT" ]; then
+    printf '%s\n' "$REMOTE_COMMIT" > "$VERSION_FILE"
+fi
+
+NEW_PKG_SHA=""
+if [ -f "package.json" ]; then
+    NEW_PKG_SHA="$(compute_sha256 package.json || true)"
+fi
+
+if [ "$OLD_PKG_SHA" != "$NEW_PKG_SHA" ] && command -v npm >/dev/null 2>&1; then
+    echo "==> package.json changed, updating dependencies..."
+    npm install
+fi
+
+echo "Update complete."

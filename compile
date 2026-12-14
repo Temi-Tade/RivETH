@@ -1,6 +1,17 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-## command line script to run the solidity compiler
-## $1 - first command-line argument, points to the solidity file to be compiled 
+## Compile a Solidity contract into ./artifacts
+## $1 - contract file name (without .sol)
 
-solc contracts/$1.sol --abi --bin -o ./artifacts --overwrite    
+if [ -z "${1:-}" ]; then
+    echo "Usage: ./compile <ContractName>"
+    exit 1
+fi
+
+if command -v solc >/dev/null 2>&1; then
+    solc "contracts/$1.sol" --abi --bin -o ./artifacts --overwrite
+else
+    export HARDHAT_DISABLE_TELEMETRY_PROMPT=true
+    npx hardhat compile
+fi
