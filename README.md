@@ -37,13 +37,18 @@ A local, browser-based Ethereum smart contract development toolkit featuring an 
 Open a terminal (Linux, macOS, or Git Bash / MSYS2 on Windows) and run:
 
 ```bash
-git clone https://github.com/Temi-Tade/RivETH.git
-cd RivETH
-chmod +x setup.sh init compile UpdateRivETH
+curl -fsSL https://raw.githubusercontent.com/Temi-Tade/RivETH/main/setup.sh | bash
+```
+
+Or download `setup.sh` first and execute it locally:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Temi-Tade/RivETH/main/setup.sh -o setup.sh
+chmod +x setup.sh
 ./setup.sh
 ```
 
-`setup.sh` detects your OS, installs standalone `solc` v0.9.0 from `argotorg/solidity` (`solc-static-linux`, `solc-macos`, or `solc-windows.exe`, falling back to Hardhat's managed compiler if unavailable), installs Node.js dependencies via `npm install`, and compiles the contracts.
+`setup.sh` downloads the repository archive via `curl` (avoiding local `.git` tracking), detects your OS, installs standalone `solc` v0.9.0 from `argotorg/solidity` (`solc-static-linux`, `solc-macos`, or `solc-windows.exe`, falling back to Hardhat's managed compiler if unavailable), installs Node.js dependencies via `npm install`, and compiles the contracts.
 
 ### 2. Start RivETH
 

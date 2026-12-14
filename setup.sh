@@ -1,13 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO="Temi-Tade/RivETH"
+BRANCH="main"
+REPO_TARBALL_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz"
+REPO_ZIP_URL="https://github.com/${REPO}/archive/refs/heads/${BRANCH}.zip"
+
 SOLC_VERSION="0.9.0"
 SOLC_RELEASE_BASE="https://github.com/argotorg/solidity/releases/download/v${SOLC_VERSION}"
 OS_NAME="$(uname -s)"
 ARCH_NAME="$(uname -m)"
 export HARDHAT_DISABLE_TELEMETRY_PROMPT=true
 
+TEMP_PATHS=()
+cleanup_temps() {
+    local p
+    for p in "${TEMP_PATHS[@]:-}"; do
+        if [ -n "$p" ] && [ -e "$p" ]; then
+            rm -rf "$p"
+        fi
+    done
+}
+trap cleanup_temps EXIT INT TERM
+
 echo "==> Detecting operating system: ${OS_NAME} (${ARCH_NAME})"
+
+if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    echo "Error: curl is required. Please install curl and try again."
+    exit 1
+fi
 
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
     echo "Error: Node.js and npm are required. Please install Node.js LTS from https://nodejs.org/"
@@ -25,6 +46,60 @@ download_file() {
         echo "Error: Neither curl nor wget is installed."
         return 1
     fi
+}
+
+STARTED_IN_REPO=false
+
+download_repo() {
+    if [ -f "package.json" ] && [ -f "hardhat.config.js" ] && [ -d "contracts" ]; then
+        STARTED_IN_REPO=true
+        echo "==> RivETH repository already present in ${PWD}."
+        return 0
+    fi
+
+    local target_dir="$PWD"
+    if [ "$(basename "$PWD")" != "RivETH" ]; then
+        target_dir="${PWD}/RivETH"
+        mkdir -p "$target_dir"
+    fi
+
+    if [ -f "${target_dir}/package.json" ] && [ -f "${target_dir}/hardhat.config.js" ] && [ -d "${target_dir}/contracts" ]; then
+        echo "==> RivETH repository already present in ${target_dir}."
+        cd "$target_dir"
+        return 0
+    fi
+
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    TEMP_PATHS+=("$tmp_dir")
+
+    echo "==> Downloading RivETH repository archive via curl (no git tracking)..."
+    if command -v tar >/dev/null 2>&1 && download_file "$REPO_TARBALL_URL" "${tmp_dir}/riveth.tar.gz"; then
+        echo "==> Extracting RivETH into ${target_dir}..."
+        tar -xzf "${tmp_dir}/riveth.tar.gz" -C "$target_dir" --strip-components=1
+    elif command -v unzip >/dev/null 2>&1 && download_file "$REPO_ZIP_URL" "${tmp_dir}/riveth.zip"; then
+        echo "==> Extracting RivETH zip into ${target_dir}..."
+        unzip -q "${tmp_dir}/riveth.zip" -d "${tmp_dir}/unzipped"
+        local extracted_root
+        extracted_root="$(find "${tmp_dir}/unzipped" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+        if [ -z "$extracted_root" ]; then
+            echo "Error: Failed to locate extracted RivETH directory."
+            exit 1
+        fi
+        cp -R "${extracted_root}/." "$target_dir/"
+    else
+        echo "Error: Failed to download or extract RivETH (requires curl and tar or unzip)."
+        exit 1
+    fi
+
+    cd "$target_dir"
+
+    local script_file
+    for script_file in setup.sh init compile UpdateRivETH; do
+        if [ -f "$script_file" ]; then
+            chmod +x "$script_file"
+        fi
+    done
 }
 
 install_unix_binary() {
@@ -58,7 +133,7 @@ install_solc() {
 
     local tmp_file
     tmp_file="$(mktemp)"
-    trap 'rm -f "$tmp_file"' RETURN
+    TEMP_PATHS+=("$tmp_file")
 
     case "$OS_NAME" in
         Linux*)
@@ -105,6 +180,7 @@ install_solc() {
     esac
 }
 
+download_repo
 install_solc
 
 if command -v solc >/dev/null 2>&1; then
@@ -118,4 +194,8 @@ echo "==> Compiling Solidity contracts..."
 npx hardhat compile
 
 echo ""
-echo "Setup complete! Run './init' to start the local Hardhat node and RivETH web server."
+if [ "$STARTED_IN_REPO" = true ]; then
+    echo "Setup complete! Run './init' to start the local Hardhat node and RivETH web server."
+else
+    echo "Setup complete! Run 'cd RivETH && ./init' (or './init' if already inside RivETH) to start the local Hardhat node and RivETH web server."
+fi
