@@ -7,8 +7,8 @@
         "workflows/*"
     ],
     "editor.defaultFormatter": "NomicFoundation.hardhat-solidity",
-    "wake.compiler.solc.target_version": "0.8.30",
-    "solidity.compileUsingRemoteVersion": "v0.8.30",
+    "wake.compiler.solc.target_version": "0.9.0",
+    "solidity.compileUsingRemoteVersion": "v0.9.0",
     "solidity.defaultCompiler": "remote",
     "[solidity]": {
         "editor.defaultFormatter": "NomicFoundation.hardhat-solidity"

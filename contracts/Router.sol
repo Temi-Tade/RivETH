@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.36;
+pragma solidity 0.9.0;
 
 import {ERC1363} from "./ERC1363.sol";
 import {IERC1363Spender} from "../interfaces/IERC1363Spender.sol";

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.36;
+pragma solidity 0.9.0;
 
 import {ERC721} from "./ERC721.sol";
 import {IERC721Receiver} from "../interfaces/IERC721Receiver.sol";
