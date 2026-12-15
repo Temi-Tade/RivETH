@@ -3,7 +3,7 @@
 A local, browser-based Ethereum smart contract development toolkit featuring an ABI workbench, scripted `.riveth` workflows, native Hardhat testing, and the **RivETHScan** local block explorer. Designed to install once and run completely offline.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Latest%20Release-v1.7.4-18181b?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release" />
+  <img src="https://img.shields.io/badge/Latest%20Release-v1.8.0-18181b?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release" />
   <a href="https://www.alchemy.com/dapps/riveth">
     <img src="https://img.shields.io/badge/Alchemy-Listed-1d4ed8?style=for-the-badge&logo=alchemy&logoColor=white" alt="Listed in Alchemy" />
   </a>
